@@ -3,6 +3,17 @@ const convert = require("xml-js");
 // const crmJSON = require("./crmjson.json");
 const fs = require("fs");
 const test = false;
+
+// Feed text (often inside CDATA) marks line breaks with literal "&#13;"
+// carriage-return entities. Turn them into real newlines (paragraphs keep a
+// blank line between them, max two in a row) so the website shows breaks.
+const cleanXmlText = (value) =>
+  typeof value === "string"
+    ? value
+        .replace(/&#13;|&#x0?d;|\r/gi, "\n")
+        .replace(/[ \t]+\n/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+    : value;
 let propertyFieldMapping = {
   id: "PID_Old",
   ref: "Internal_Reference",
@@ -991,7 +1002,10 @@ module.exports = async (fastify, opts) => {
         } catch (err) {
           // console.log(crmApiKey, crmJSON[referenceKey][crmApiKey], err.message);
         }
-        updatedCRMJSON[crmApiKey] = valueFromXML?._text || valueFromXML;
+        // CDATA nodes come through xml-js as { _cdata }, not { _text }
+        updatedCRMJSON[crmApiKey] = cleanXmlText(
+          valueFromXML?._text ?? valueFromXML?._cdata ?? valueFromXML,
+        );
       });
 
       //handle images
@@ -1291,7 +1305,10 @@ module.exports = async (fastify, opts) => {
         } catch (err) {
           // console.log(crmApiKey, crmJSON[referenceKey][crmApiKey], err.message);
         }
-        updatedCRMJSON[crmApiKey] = valueFromXML?._text || valueFromXML;
+        // CDATA nodes come through xml-js as { _cdata }, not { _text }
+        updatedCRMJSON[crmApiKey] = cleanXmlText(
+          valueFromXML?._text ?? valueFromXML?._cdata ?? valueFromXML,
+        );
       });
 
       //handle images
@@ -1661,7 +1678,10 @@ module.exports = async (fastify, opts) => {
         } catch (err) {
           // console.log(crmApiKey, crmJSON[referenceKey][crmApiKey], err.message);
         }
-        updatedCRMJSON[crmApiKey] = valueFromXML?._text || valueFromXML;
+        // CDATA nodes come through xml-js as { _cdata }, not { _text }
+        updatedCRMJSON[crmApiKey] = cleanXmlText(
+          valueFromXML?._text ?? valueFromXML?._cdata ?? valueFromXML,
+        );
       });
 
       if (!xmlJSON?.energy_rating?.consumption?._text) {
