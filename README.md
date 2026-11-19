@@ -40,7 +40,9 @@ the record is sent to the CRM.
 | `<feature>doble glazing</feature>` | `Double_glazing` | `"YES"` |
 | `<feature>security door</feature>` | `Security_Door` | `"YES"` |
 | `<feature>laundry</feature>` | `Utility_Room` | `"YES"` |
-| `<feature>garage</feature>` | `Garage` | `"YES"` |
+| `<feature>garage</feature>` | `Garage` | `"Private"` (changed 2026-11-19) |
+| `<feature>parking</feature>` | — | Ignored, `Parking` not set (2026-11-19) |
+| any Urbimed property | `Region` | `"COSTA BLANCA NORTH"` (2026-11-19) |
 | `<feature>barbacue</feature>` | `BBQ` | `"YES"` |
 | `<price>0</price>` | — | **Skip property entirely** (no CRM push) |
 
