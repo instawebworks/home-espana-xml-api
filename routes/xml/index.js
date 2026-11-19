@@ -336,7 +336,6 @@ let urbimedFeatureMap = {
   "doble glazing": "Double_glazing",
   "security door": "Security_Door",
   laundry: "Utility_Room",
-  garage: "Garage",
   barbacue: "BBQ",
 };
 
@@ -1826,6 +1825,9 @@ module.exports = async (fastify, opts) => {
         .toLowerCase()
         .trim();
       if (feedAgentValue === "urbimed") {
+        // Region is not in the feed mapping; all Urbimed stock is Costa Blanca North
+        updatedCRMJSON["Region"] = "COSTA BLANCA NORTH";
+
         // pool: <pool>1</pool> -> Swimming_Pool = "Private"
         const poolVal = xmlJSON.pool?._text ?? xmlJSON.pool;
         if (poolVal != null && String(poolVal).trim() == 1) {
@@ -1836,6 +1838,14 @@ module.exports = async (fastify, opts) => {
         feature?.forEach((itm) => {
           const txt = itm?._text?.toString().toLowerCase().trim();
           if (!txt) return;
+          // client rule: <feature>garage</feature> -> Garage = "Private",
+          // <feature>parking</feature> -> Parking = "Garage"
+          if (txt.includes("garage")) {
+            updatedCRMJSON["Garage"] = "Private";
+          }
+          if (txt.includes("parking")) {
+            updatedCRMJSON["Parking"] = "Garage";
+          }
           for (const key in urbimedFeatureMap) {
             if (txt.includes(key)) {
               updatedCRMJSON[urbimedFeatureMap[key]] = "YES";
