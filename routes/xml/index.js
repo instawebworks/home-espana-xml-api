@@ -1783,6 +1783,15 @@ module.exports = async (fastify, opts) => {
 
       //handle fatures
       feature?.forEach((itm) => {
+        // client rule: Urbimed <feature>parking</feature> is ignored, so the
+        // Parking field stays empty instead of being set to "NO"
+        if (
+          feedAgentRaw === "urbimed" &&
+          itm?._text?.toLowerCase().trim() === "parking"
+        ) {
+          return;
+        }
+
         let crmApiKey =
           propertyMarketingFieldMapping?.[itm?._text.toLowerCase()];
 
@@ -1838,13 +1847,9 @@ module.exports = async (fastify, opts) => {
         feature?.forEach((itm) => {
           const txt = itm?._text?.toString().toLowerCase().trim();
           if (!txt) return;
-          // client rule: <feature>garage</feature> -> Garage = "Private",
-          // <feature>parking</feature> -> Parking = "Garage"
+          // client rule: <feature>garage</feature> -> Garage = "Private"
           if (txt.includes("garage")) {
             updatedCRMJSON["Garage"] = "Private";
-          }
-          if (txt.includes("parking")) {
-            updatedCRMJSON["Parking"] = "Garage";
           }
           for (const key in urbimedFeatureMap) {
             if (txt.includes(key)) {
