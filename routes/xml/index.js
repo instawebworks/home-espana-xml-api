@@ -4,15 +4,51 @@ const convert = require("xml-js");
 const fs = require("fs");
 const test = false;
 
-// Feed text (often inside CDATA) marks line breaks with literal "&#13;"
-// carriage-return entities. Turn them into real newlines (paragraphs keep a
-// blank line between them, max two in a row) so the website shows breaks.
+// Named HTML entities seen in feed text. Anything not listed is left as is.
+const htmlEntities = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  mdash: "—", ndash: "–", hellip: "…", lsquo: "‘", rsquo: "’",
+  ldquo: "“", rdquo: "”", bull: "•", euro: "€", pound: "£", deg: "°",
+  sup2: "²", sup3: "³", middot: "·", laquo: "«", raquo: "»",
+  iexcl: "¡", iquest: "¿", szlig: "ß", ordm: "º", ordf: "ª",
+};
+// Latin-1 letters: &eacute; &Auml; &ntilde; &ccedil; &aring; &oslash; ...
+const accentBases = {
+  acute: "́", grave: "̀", circ: "̂", uml: "̈",
+  tilde: "̃", ring: "̊", cedil: "̧",
+};
+const decodeHtmlEntity = (match, name) => {
+  if (name[0] === "#") {
+    const code =
+      name[1] === "x" || name[1] === "X"
+        ? parseInt(name.slice(2), 16)
+        : parseInt(name.slice(1), 10);
+    return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+  }
+  if (htmlEntities[name]) return htmlEntities[name];
+  const special = { aelig: "æ", AElig: "Æ", oslash: "ø", Oslash: "Ø" };
+  if (special[name]) return special[name];
+  const m = name.match(/^([a-zA-Z])(acute|grave|circ|uml|tilde|ring|cedil)$/);
+  if (m) return (m[1] + accentBases[m[2]]).normalize("NFC");
+  return match;
+};
+
+// Feed text sits inside CDATA, so XML entities are NOT decoded by the parser:
+// line breaks arrive as literal "&#13;" and characters as "&amp;", "&nbsp;",
+// "&eacute;" etc. Turn breaks into real newlines (max one blank line between
+// paragraphs), decode the other entities, and trim the ends.
 const cleanXmlText = (value) =>
   typeof value === "string"
     ? value
+        .replace(/&amp;(?=#?[a-z0-9]+;)/gi, "&") // double-encoded, e.g. &amp;nbsp;
         .replace(/&#13;|&#x0?d;|\r/gi, "\n")
+        .replace(/&(#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi, decodeHtmlEntity)
+        .replace(/ /g, " ")
+        .replace(/[ \t]{2,}/g, " ")
         .replace(/[ \t]+\n/g, "\n")
+        .replace(/\n[ \t]+/g, "\n")
         .replace(/\n{3,}/g, "\n\n")
+        .trim()
     : value;
 let propertyFieldMapping = {
   id: "PID_Old",
